@@ -51,6 +51,12 @@ jobs:
       - name: Preparar a leitura de metadados do Windows
         if: github.event_name == 'workflow_dispatch' && inputs.platform != 'android' || startsWith(github.ref, 'refs/tags/windows-v')
         run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-pefile
+      - name: Usar a mesma versão de verificação da assinatura do Android
+        if: github.event_name == 'workflow_dispatch' && inputs.platform != 'windows' || startsWith(github.ref, 'refs/tags/android-v')
+        run: |
+          if [[ ! -f "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
+          fi
       - name: Conferir os downloads públicos e a identidade dos aplicativos
         id: packages
         env:

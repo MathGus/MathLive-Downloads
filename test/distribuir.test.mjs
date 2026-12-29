@@ -75,7 +75,7 @@ test('recusa anexo de outra origem, tamanho, código ou resumo inválido', () =>
     { uploader: { id: 1 } }, { state: 'open' }, { name: 'outro.exe' },
     { browser_download_url: asset.browser_download_url.replace('/MathGus/', '/terceiro/') },
     { digest: null }, { digest: 'md5:' + hash }, { digest: 'sha256:' + hash.slice(1) },
-    { digest: 'sha256:' + 'Z'.repeat(64) }, { size: 512 }, { size: 512 * 1024 ** 2 + 1 },
+    { digest: 'sha256:' + 'Z'.repeat(64) }, { size: 1024 }, { size: 512 * 1024 ** 2 + 1 },
     { label: 'versionCode=2147483648' }, { label: 'versionCode=0' }, { label: 'versionCode=03' },
   ]) assert.throws(() => inspect({ ...release, assets: [{ ...asset, ...change }] }));
 });
@@ -95,7 +95,7 @@ test('o manifesto exige campos exatos, URL oficial, SHA-256, tamanho e código v
   validate('android', current.android);
   for (const change of [
     { apkUrl: current.android.apkUrl + '?extra=1' }, { installerUrl: current.windows.installerUrl },
-    { sha256: hash.toLowerCase() }, { sha256: hash.slice(1) }, { bytes: 5 }, { bytes: 100 * 1024 ** 2 + 1 },
+    { sha256: hash.toLowerCase() }, { sha256: hash.slice(1) }, { bytes: 1024 }, { bytes: 100 * 1024 ** 2 + 1 },
     { versionCode: 1.5 }, { versionCode: null }, { versionCode: '9' }, { notes: 'a\tb' },
   ]) assert.throws(() => validate('android', { ...current.android, ...change }));
 });

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { lstat, readdir } from 'node:fs/promises';
+import { lstat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -21,11 +21,7 @@ async function output(tool, args, env = process.env) {
 async function buildTools() {
   const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
   if (!sdk) throw new Error('Defina ANDROID_HOME com o caminho do Android SDK.');
-  const dir = join(sdk, 'build-tools');
-  const versions = (await readdir(dir)).filter(v => /^\d+\.\d+\.\d+$/.test(v));
-  versions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-  if (!versions.length) throw new Error('Instale uma versão estável do Android SDK Build Tools.');
-  return join(dir, versions.at(-1));
+  return join(sdk, 'build-tools', '35.0.0');
 }
 
 export function checkAndroid(signatures, badging, version) {
@@ -77,9 +73,7 @@ export async function inspectPackage(platform, file, version) {
   if (platform === 'android') {
     const dir = await buildTools();
     const verify = ['verify', '--verbose', '--print-certs', path];
-    const signatures = windows
-      ? await output('java', ['-jar', join(dir, 'lib', 'apksigner.jar'), ...verify])
-      : await output(join(dir, 'apksigner'), verify);
+    const signatures = await output('java', ['-jar', join(dir, 'lib', 'apksigner.jar'), ...verify]);
     const badging = await output(join(dir, windows ? 'aapt.exe' : 'aapt'), ['dump', 'badging', path]);
     return checkAndroid(signatures, badging, version);
   }
