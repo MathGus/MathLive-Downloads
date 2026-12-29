@@ -1,0 +1,18 @@
+{
+  "windows": {
+    "versionName": "0.3.0",
+    "versionCode": 11,
+    "sha256": "BA40BE8EC3B7142B9A19F433A38ABBCEB68908DF4E8D25CF7D82E7F8EAF790CA",
+    "bytes": 142586638,
+    "notes": "Novo endereço do MathLive e recuperação de senha por e-mail. Use sua conta existente.",
+    "installerUrl": "https://github.com/MathGus/MathLive-Downloads/releases/download/windows-v0.3.0/MathLive-Setup-0.3.0.exe"
+  },
+  "android": {
+    "versionName": "0.3.0",
+    "versionCode": 9,
+    "sha256": "407CB263514D57E61D3A318CEEFD41ABAAF26046B073B531A812C97DAA8FAAD2",
+    "bytes": 18982768,
+    "notes": "Novo endereço do MathLive e recuperação de senha por e-mail. Use sua conta existente.",
+    "apkUrl": "https://github.com/MathGus/MathLive-Downloads/releases/download/android-v0.3.0/MathLive-Android-0.3.0.apk"
+  }
+}
