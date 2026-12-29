@@ -1,0 +1,89 @@
+name: Distribuir o MathLive
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Canal para conferir
+        type: choice
+        options: [ambos, windows, android]
+        default: ambos
+        required: true
+      dry_run:
+        description: Conferir os pacotes sem publicar alterações
+        type: boolean
+        default: true
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-mathlive
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  validar:
+    if: >-
+      github.repository == 'MathGus/MathLive-Downloads' && github.repository_id == '1516336866' &&
+      github.actor_id == '179170509' &&
+      ((github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease &&
+        (startsWith(github.ref, 'refs/tags/windows-v') || startsWith(github.ref, 'refs/tags/android-v'))) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      packages: ${{ steps.packages.outputs.packages }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Testar a distribuição
+        run: node --test test/*.test.mjs
+      - name: Preparar a leitura de metadados do Windows
+        if: github.event_name == 'workflow_dispatch' && inputs.platform != 'android' || startsWith(github.ref, 'refs/tags/windows-v')
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-pefile
+      - name: Conferir os downloads públicos e a identidade dos aplicativos
+        id: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || '' }}
+          PLATFORM: ${{ inputs.platform || 'ambos' }}
+        run: node scripts/distribuir.mjs
+
+  central:
+    needs: validar
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: central
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Sincronizar o manifesto de versões
+        env:
+          PACKAGES: ${{ needs.validar.outputs.packages }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+        run: node scripts/central.mjs atualizar
+      - name: Publicar a Central de downloads
+        if: github.event_name == 'release' || !inputs.dry_run
+        env:
+          HUB_DEPLOY_HOOK: ${{ secrets.HUB_DEPLOY_HOOK }}
+        run: node scripts/central.mjs publicar
+      - name: Conferir a página e os dois canais de atualização
+        run: node scripts/central.mjs conferir
